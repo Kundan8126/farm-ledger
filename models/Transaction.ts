@@ -1,65 +1,60 @@
-import mongoose from 'mongoose';
+import mongoose, { Schema, models, model } from "mongoose";
 
-const TransactionSchema = new mongoose.Schema({
-    type: {
-        type: String,
-        enum: ['DEBIT', 'CREDIT'],
-        required: true,
-    },
-    amount: {
-        type: Number,
-        required: true,
-        min: 0,
-    },
-    description: {
-        type: String,
-        required: true,
-        trim: true,
-    },
-    workerId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Worker',
-        required: true,
-    },
-    farmId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Farm',
-    },
+const TransactionSchema = new Schema(
+  {
     accountId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Account',
-        required: true,
+      type: Schema.Types.ObjectId,
+      ref: "Account",
+      required: true,
     },
-    billImageUrl: {
-        type: String,
-        default: null,
+
+    workerId: {
+      type: Schema.Types.ObjectId,
+      ref: "Worker",
+      required: true,
     },
-    date: {
-        type: Date,
-        required: true,
-        default: Date.now,
+
+    farmId: {
+      type: Schema.Types.ObjectId,
+      ref: "Farm",
+      default: null,
     },
+
     createdBy: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
-        required: true,
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
     },
-    createdAt: {
-        type: Date,
-        default: Date.now,
+
+    type: {
+      type: String,
+      enum: ["DEBIT", "CREDIT"],
+      required: true,
     },
-    updatedAt: {
-        type: Date,
-        default: Date.now,
+
+    amount: {
+      type: Number,
+      required: true,
     },
-});
 
-TransactionSchema.pre('save', async function () {
-    this.updatedAt = new Date();
-});
+    description: {
+      type: String,
+      required: true,
+      trim: true,
+    },
 
-TransactionSchema.index({ accountId: 1, date: -1 });
-TransactionSchema.index({ accountId: 1, workerId: 1 });
-TransactionSchema.index({ accountId: 1, type: 1 });
+    billImageUrl: {
+      type: String,
+      default: null,
+    },
 
-export default mongoose.models.Transaction || mongoose.model('Transaction', TransactionSchema);
+    date: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  { timestamps: true }
+);
+
+export default models.Transaction ||
+  model("Transaction", TransactionSchema);

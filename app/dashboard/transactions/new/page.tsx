@@ -101,7 +101,8 @@ export default function AddTransactionPage() {
     const handleRemoveImage = () => {
         setImageFile(null);
         setImagePreview(null);
-        setFormData({ ...formData, billImageUrl: '' });
+        // We use functional update here too to be safe
+        setFormData(prev => ({ ...prev, billImageUrl: '' }));
     };
 
     const uploadImage = async () => {
@@ -220,10 +221,17 @@ export default function AddTransactionPage() {
                                         <Select
                                             value={formData.type}
                                             onValueChange={(v) => {
-                                                setFormData({ ...formData, type: v });
+                                                // FIX: Handle both state updates together safely
                                                 if (v === 'CREDIT') {
-                                                    handleRemoveImage();
+                                                    setImageFile(null);
+                                                    setImagePreview(null);
                                                 }
+                                                
+                                                setFormData((prev) => ({
+                                                    ...prev,
+                                                    type: v,
+                                                    billImageUrl: v === 'CREDIT' ? '' : prev.billImageUrl
+                                                }));
                                             }}
                                         >
                                             <SelectTrigger>

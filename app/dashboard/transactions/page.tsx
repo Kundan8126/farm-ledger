@@ -13,11 +13,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Filter, X, Receipt, Image as ImageIcon } from 'lucide-react';
+import { Plus, Filter, X, Receipt, Image as ImageIcon, TrendingUp, TrendingDown, Wallet, FileDown, Loader2 } from 'lucide-react';
 import { LoaderTwo } from '@/components/ui/loader';
 import Image from 'next/image';
 import axios from 'axios';
 import { toast } from 'sonner';
+// Import the async PDF generator
+import { generateLedgerPDF } from '@/lib/generate-pdf'; 
 
 interface Transaction {
     _id: string;
@@ -36,8 +38,6 @@ interface Worker {
     name: string;
 }
 
-
-
 export default function TransactionsPage() {
     const { token } = useAuth();
     const { t, language } = useLanguage();
@@ -46,6 +46,8 @@ export default function TransactionsPage() {
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const [workers, setWorkers] = useState<Worker[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    // 👇 NEW STATE FOR PDF LOADING
+    const [isDownloading, setIsDownloading] = useState(false);
 
     const [filters, setFilters] = useState({
         workerId: '',
@@ -61,8 +63,6 @@ export default function TransactionsPage() {
         netBalance: 0,
         count: 0,
     });
-
-
 
     const fetchTransactions = useCallback(async () => {
         try {
@@ -131,6 +131,40 @@ export default function TransactionsPage() {
 
     const hasActiveFilters = Object.values(filters).some(v => v !== '' && v !== 'all');
 
+    const getSelectedWorkerName = () => {
+        if (!filters.workerId || filters.workerId === 'all') return 'All Workers';
+        const worker = workers.find(w => w._id === filters.workerId);
+        return worker ? worker.name : 'Unknown Worker';
+    };
+
+    // 👇 UPDATED ASYNC HANDLER
+    const handleDownloadPDF = async () => {
+        if (transactions.length === 0) {
+            toast.error("No transactions to download");
+            return;
+        }
+
+        setIsDownloading(true); // Start loading
+
+        try {
+            await generateLedgerPDF({
+                transactions: transactions,
+                filters: {
+                    startDate: filters.startDate,
+                    endDate: filters.endDate,
+                    workerName: getSelectedWorkerName(),
+                },
+                summary: summary
+            });
+            toast.success("Ledger downloaded successfully");
+        } catch (error) {
+            console.error("PDF Generation Error", error);
+            toast.error("Failed to generate PDF. Images might be blocked.");
+        } finally {
+            setIsDownloading(false); // Stop loading
+        }
+    };
+
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
             <Navbar />
@@ -145,35 +179,70 @@ export default function TransactionsPage() {
                             Track and manage all transactions
                         </p>
                     </div>
-                    <Button
-                        onClick={() => router.push('/dashboard/transactions/new')}
-                        className="bg-emerald-600 hover:bg-emerald-700"
-                    >
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t.transactions.addNew}
-                    </Button>
+                    
+                    <div className="flex gap-3">
+                         {/* 👇 BUTTON WITH LOADING STATE */}
+                        <Button
+                            variant="outline"
+                            onClick={handleDownloadPDF}
+                            disabled={isDownloading}
+                            className="border-emerald-200 hover:bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:hover:bg-emerald-900/20 dark:text-emerald-400"
+                        >
+                            {isDownloading ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                                <FileDown className="mr-2 h-4 w-4" />
+                            )}
+                            {isDownloading ? 'Generating...' : 'Export PDF'}
+                        </Button>
+
+                        <Button
+                            onClick={() => router.push('/dashboard/transactions/new')}
+                            className="bg-emerald-600 hover:bg-emerald-700"
+                        >
+                            <Plus className="mr-2 h-4 w-4" />
+                            {t.transactions.addNew}
+                        </Button>
+                    </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                     <Card className="border-2 border-red-100 dark:border-red-900/20 shadow-sm bg-white dark:bg-gray-900 rounded-2xl">
                         <CardContent className="p-6">
-                            <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Total Debit</p>
+                            <div className="flex items-center justify-between mb-2">
+                                <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                                    Total Debit
+                                </p>
+                                <TrendingDown className="h-4 w-4 text-red-500" />
+                            </div>
                             <p className="text-3xl font-extrabold text-red-500">
                                 ₹{summary.totalDebit.toLocaleString('en-IN')}
                             </p>
                         </CardContent>
                     </Card>
+
                     <Card className="border-2 border-emerald-100 dark:border-emerald-900/20 shadow-sm bg-white dark:bg-gray-900 rounded-2xl">
                         <CardContent className="p-6">
-                            <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Total Credit</p>
+                            <div className="flex items-center justify-between mb-2">
+                                <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                                    Total Credit
+                                </p>
+                                <TrendingUp className="h-4 w-4 text-emerald-500" />
+                            </div>
                             <p className="text-3xl font-extrabold text-emerald-500">
                                 ₹{summary.totalCredit.toLocaleString('en-IN')}
                             </p>
                         </CardContent>
                     </Card>
+
                     <Card className="border-2 border-zinc-200 dark:border-zinc-800 shadow-sm bg-white dark:bg-gray-900 rounded-2xl">
                         <CardContent className="p-6">
-                            <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Net Balance</p>
+                            <div className="flex items-center justify-between mb-2">
+                                <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                                    Net Balance
+                                </p>
+                                <Wallet className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
+                            </div>
                             <p className="text-3xl font-extrabold text-zinc-900 dark:text-zinc-100">
                                 ₹{summary.netBalance.toLocaleString('en-IN')}
                             </p>
@@ -312,7 +381,14 @@ export default function TransactionsPage() {
                                                     {new Date(txn.date).toLocaleDateString()}
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Badge variant={txn.type === 'DEBIT' ? 'destructive' : 'default'}>
+                                                    <Badge
+                                                        variant={txn.type === 'DEBIT' ? 'destructive' : 'default'}
+                                                        className={
+                                                            txn.type === 'CREDIT'
+                                                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-transparent'
+                                                                : ''
+                                                        }
+                                                    >
                                                         {txn.type}
                                                     </Badge>
                                                 </TableCell>
