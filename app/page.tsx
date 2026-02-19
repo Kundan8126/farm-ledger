@@ -332,7 +332,7 @@ export default function LandingPage() {
           <div className="flex flex-col md:flex-row justify-between items-center gap-10">
             <div className="flex items-center space-x-2">
               <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-emerald-600 text-white">
-                <Sprout size={24} />
+                <Sprout size={24} />  
               </div>
               <span className="text-xl font-bold text-white tracking-tight">FarmLedger</span>
             </div>

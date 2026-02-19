@@ -233,37 +233,29 @@ export const MobileNavToggle = ({
   );
 };
 
+import { Sprout } from 'lucide-react';
+
 export const NavbarLogo = () => {
   return (
     <div className="relative z-20 flex items-center space-x-2 px-2 py-1">
-      <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-600 text-white shadow-lg shadow-emerald-200 dark:shadow-none">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="lucide lucide-sprout"
-        >
-          <path d="M7 20h10" />
-          <path d="M10 20c5.5 0 5.5-10 10-10" />
-          <path d="M10 20c0-5.5 10-5.5 10-10" />
-          <path d="M12 20V4" />
-          <path d="M12 7c-2.5 0-5 2-5 4.5S9.5 16 12 16" />
-          <path d="M12 7c2.5 0 5 2 5 4.5S14.5 16 12 16" />
-        </svg>
+      {/* Container: 
+         - bg-[#529b71] matches your image exactly.
+         - rounded-xl gives that smooth "App Icon" look.
+      */}
+      <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-[#529b71] text-white shadow-sm">
+        <Sprout 
+          size={20} 
+          strokeWidth={2.5} 
+          className="text-white" 
+        />
       </div>
-      <span className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">
+
+      <span className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">
         FarmLedger
       </span>
     </div>
   );
 };
-
 export const NavbarButton = ({
   href,
   as: Tag = "a",
